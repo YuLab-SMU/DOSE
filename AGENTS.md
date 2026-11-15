@@ -47,3 +47,20 @@ git clone --filter=blob:none git@github.com:YuLab-SMU/DOSE.git # partial
 - `origin` = GitHub `YuLab-SMU/DOSE`
 - `upstream` = Bioconductor `packages/DOSE`
 - Publish with `make push` (pushes both), refresh locally with `make update`.
+
+## Human–mouse ORA mapping contract
+
+- The mouse-source `interpretDisease()` path uses a separate strict mapper; do
+  not relax the shared organism/ontology guard or the existing model mapper.
+- Determine class cardinalities and reciprocal partner degrees from the complete
+  supplied homology report before selecting query, background, or HDO genes.
+  Human Entrez IDs can recur across classes; class-local 1:1 is insufficient.
+- Project query and explicit mouse background with the same map, then intersect
+  both with the actual scoring HDO annotation. Preserve the full mapping audit
+  outside target-linked evidence so empty results remain inspectable.
+- Validate scalar ORA controls before any mapping-related early return; vector
+  cutoffs can be recycled into invalid result rows by downstream filtering.
+- Verification: export `R_LIBS_USER=~/Rlib`, follow `make rd` / `make check`;
+  focused offline regression: `tests/testthat/test-interpretDisease-mouse-ora.R`.
+  The standalone `data-raw/audit-mouse-human-ortholog.R` audits a local complete
+  report without runtime dependencies. Do not vendor large source reports.

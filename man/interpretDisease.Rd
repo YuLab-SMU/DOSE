@@ -27,8 +27,8 @@ interpretDisease(
 
 \item{target}{One of `"disease"`, `"mouse_model"`, or `"both"`.}
 
-\item{ontology}{Ontology to use. `"auto"` currently resolves to `"HDO"` for
-the supported human disease path.}
+\item{ontology}{Ontology to use. `"auto"` resolves to `"HDO"`. Mouse input
+accepts `"auto"` or `"HDO"` only, through explicit conversion to human genes.}
 
 \item{id_type}{Identifier type. The current implementation accepts `"auto"`
 and `"ENTREZID"`.}
@@ -40,13 +40,47 @@ and `"ENTREZID"`.}
 \item{top}{Maximum number of targets to return.}
 
 \item{...}{Additional arguments passed to the underlying enrichment
-functions. Cross-species `target = "mouse_model"` and `target = "both"`
-also require `disease_model_file`, `homology_file`, and `gene_pheno_file`.}
+functions. Mouse-source ORA requires an explicit mouse Entrez `universe`
+vector and a local `homology_file` in `HOM_MouseHumanSequence.rpt` format;
+optional controls are `pvalueCutoff`, `pAdjustMethod`, `minGSSize`,
+`maxGSSize`, `qvalueCutoff` and `readable = FALSE`. Human-source
+`target = "mouse_model"` and `target = "both"` also require
+`disease_model_file`, `homology_file`, and `gene_pheno_file`.}
 }
 \value{
-A `doseInterpretResult` once the ranking path is implemented.
+A `doseInterpretResult` containing ranked targets, evidence and audit metadata.
 }
 \description{
-This function defines the public interpretation contract and performs
-validation before the first disease-ranking implementation is enabled.
+Interpret human genes, ranked genes, and gene sets using HDO. Mouse gene
+vectors can be projected to human HDO annotations through an explicit,
+globally one-to-one homology mapping and experimental background.
+}
+\details{
+The mouse-source path currently accepts only a character Entrez gene vector,
+`target = "disease"`, and `orthology = "one_to_one"`. Query genes must belong
+to the supplied mouse background. Mapping classes are deduplicated and checked
+on the complete supplied report before selecting query or background genes.
+Both class-level one-to-one cardinality and global reciprocal uniqueness are
+required; homology-class membership is not independent proof of orthology.
+Both query and background are projected and intersected with HDO-annotated
+human genes before ORA, regardless of `enrichment_force_universe` options.
+
+`parameters$mapping_audit` retains all unique input background genes, including
+ambiguous and unmapped entries. `parameters$mapping_summary` reports unique
+input, mapped, ambiguous, unmapped, annotated and effective counts for query
+and background. `input_row_count` and `duplicate_count` record duplicate input
+handling. `mapped_gene`, `mapped_universe`, `effective_gene` and
+`effective_universe` contain human Entrez IDs. `analysis_status` distinguishes
+`no_mapping`, `no_annotation`, `no_enriched_disease` and `ok`. These records
+remain available even with no ranked target. `summary()` exposes mapping
+counts and status. Each retained disease has an explicit mouse-to-human
+ortholog evidence path; conversion rows do not constitute independent disease
+support. `overlap_gene_count` counts genes, whereas `evidence_count` counts
+trace rows. `query_gene_count` and `universe_gene_count` give ORA denominators.
+
+Source metadata records MD5 checksums of the supplied homology file bytes and
+the actual HDO scoring tables (RDS version 2 serialization of `gsid2gene` and
+`gsid2name`). These identify analysis inputs, not an original disease-evidence
+publication. Results describe human disease relevance of mouse genes, not
+diagnosis, causal proof, or direct mouse-model evidence.
 }

@@ -294,7 +294,7 @@ methods::setMethod(
     "doseInterpretResult",
     function(object, ...) {
         result <- object@result
-        list(
+        info <- list(
             query_count = length(unique(object@query$query_id)),
             target_count = nrow(result),
             evidence_count = nrow(object@evidence),
@@ -302,6 +302,11 @@ methods::setMethod(
             evidence_types = sort(unique(object@evidence$evidence_type)),
             sources = sort(unique(object@sources$source))
         )
+        if (!is.null(object@parameters$mapping_summary)) {
+            info$mapping_summary <- object@parameters$mapping_summary
+            info$analysis_status <- object@parameters$analysis_status
+        }
+        info
     }
 )
 
@@ -327,6 +332,11 @@ methods::setMethod(
         }
         if (length(info$sources) > 0L) {
             cat("  sources :", paste(info$sources, collapse = ", "), "\n")
+        }
+        if (!is.null(info$mapping_summary)) {
+            q <- info$mapping_summary[info$mapping_summary$scope == "query", , drop = FALSE]
+            cat("  mouse -> human:", q$mapped_count, "/", q$input_count,
+                "mapped;", q$effective_count, "HDO-annotated; status:", info$analysis_status, "\n")
         }
         invisible(object)
     }
@@ -939,13 +949,28 @@ methods::setMethod(
     query_tbl <- x@query[x@query$query_id == query_id, , drop = FALSE]
     result_tbl <- x@result[x@result$query_id == query_id, , drop = FALSE]
     source_label <- paste(unique(x@sources$source), collapse = ", ")
+    mapping_note <- ""
+    if (!is.null(x@parameters$mapping_summary)) {
+        q <- x@parameters$mapping_summary[x@parameters$mapping_summary$scope == "query", , drop = FALSE]
+        mapping_note <- sprintf(
+            "Mouse input is projected to human HDO disease annotations through globally one-to-one homology mappings (%s/%s unique query genes mapped; %s HDO-annotated; status: %s). This is disease relevance, not a diagnosis, causal proof, or direct mouse-model evidence.",
+            q$mapped_count, q$input_count, q$effective_count, x@parameters$analysis_status
+        )
+    }
 
     if (!nrow(result_tbl)) {
+        if (!nzchar(mapping_note)) {
+            return(sprintf(
+                "Query '%s' returns no ranked target after the current thresholds, so there is no evidence-grounded summary to report from %s.",
+                query_id, source_label
+            ))
+        }
         return(
             sprintf(
-                "Query '%s' returns no ranked target after the current thresholds, so there is no evidence-grounded summary to report from %s.",
+                "Query '%s' returns no ranked target after the current mapping, annotation and filtering steps, so there is no evidence-grounded target summary to report from %s. %s",
                 query_id,
-                source_label
+                source_label,
+                mapping_note
             )
         )
     }
@@ -1007,7 +1032,8 @@ methods::setMethod(
         )
     }
 
-    paste(intro, evidence_line, tail_line)
+    text <- paste(intro, evidence_line, tail_line)
+    if (nzchar(mapping_note)) paste(mapping_note, text) else text
 }
 
 .enrich_result_to_interpret <- function(res,
@@ -1219,26 +1245,60 @@ methods::setMethod(
 
 #' High-level disease interpretation entry point
 #'
-#' This function defines the public interpretation contract and performs
-#' validation before the first disease-ranking implementation is enabled.
+#' Interpret human genes, ranked genes, and gene sets using HDO. Mouse gene
+#' vectors can be projected to human HDO annotations through an explicit,
+#' globally one-to-one homology mapping and experimental background.
 #'
 #' @param x Query input.
 #' @param input One of `"auto"`, `"gene"`, `"ranked_gene"`,
 #'   `"gene_set_list"`, or `"phenotype"`.
 #' @param organism One of `"human"` or `"mouse"`.
 #' @param target One of `"disease"`, `"mouse_model"`, or `"both"`.
-#' @param ontology Ontology to use. `"auto"` currently resolves to `"HDO"` for
-#'   the supported human disease path.
+#' @param ontology Ontology to use. `"auto"` resolves to `"HDO"`. Mouse input
+#'   accepts `"auto"` or `"HDO"` only, through explicit conversion to human genes.
 #' @param id_type Identifier type. The current implementation accepts `"auto"`
 #'   and `"ENTREZID"`.
 #' @param orthology One of `"one_to_one"` or `"all"`.
 #' @param explain One of `"none"`, `"template"`, or `"llm"`.
 #' @param top Maximum number of targets to return.
 #' @param ... Additional arguments passed to the underlying enrichment
-#'   functions. Cross-species `target = "mouse_model"` and `target = "both"`
-#'   also require `disease_model_file`, `homology_file`, and `gene_pheno_file`.
+#'   functions. Mouse-source ORA requires an explicit mouse Entrez `universe`
+#'   vector and a local `homology_file` in `HOM_MouseHumanSequence.rpt` format;
+#'   optional controls are `pvalueCutoff`, `pAdjustMethod`, `minGSSize`,
+#'   `maxGSSize`, `qvalueCutoff` and `readable = FALSE`. Human-source
+#'   `target = "mouse_model"` and `target = "both"` also require
+#'   `disease_model_file`, `homology_file`, and `gene_pheno_file`.
 #'
-#' @return A `doseInterpretResult` once the ranking path is implemented.
+#' @details
+#' The mouse-source path currently accepts only a character Entrez gene vector,
+#' `target = "disease"`, and `orthology = "one_to_one"`. Query genes must belong
+#' to the supplied mouse background. Mapping classes are deduplicated and checked
+#' on the complete supplied report before selecting query or background genes.
+#' Both class-level one-to-one cardinality and global reciprocal uniqueness are
+#' required; homology-class membership is not independent proof of orthology.
+#' Both query and background are projected and intersected with HDO-annotated
+#' human genes before ORA, regardless of `enrichment_force_universe` options.
+#'
+#' `parameters$mapping_audit` retains all unique input background genes, including
+#' ambiguous and unmapped entries. `parameters$mapping_summary` reports unique
+#' input, mapped, ambiguous, unmapped, annotated and effective counts for query
+#' and background. `input_row_count` and `duplicate_count` record duplicate input
+#' handling. `mapped_gene`, `mapped_universe`, `effective_gene` and
+#' `effective_universe` contain human Entrez IDs. `analysis_status` distinguishes
+#' `no_mapping`, `no_annotation`, `no_enriched_disease` and `ok`. These records
+#' remain available even with no ranked target. `summary()` exposes mapping
+#' counts and status. Each retained disease has an explicit mouse-to-human
+#' ortholog evidence path; conversion rows do not constitute independent disease
+#' support. `overlap_gene_count` counts genes, whereas `evidence_count` counts
+#' trace rows. `query_gene_count` and `universe_gene_count` give ORA denominators.
+#'
+#' Source metadata records MD5 checksums of the supplied homology file bytes and
+#' the actual HDO scoring tables (RDS version 2 serialization of `gsid2gene` and
+#' `gsid2name`). These identify analysis inputs, not an original disease-evidence
+#' publication. Results describe human disease relevance of mouse genes, not
+#' diagnosis, causal proof, or direct mouse-model evidence.
+#'
+#' @return A `doseInterpretResult` containing ranked targets, evidence and audit metadata.
 #' @export
 interpretDisease <- function(
     x,
@@ -1261,6 +1321,24 @@ interpretDisease <- function(
 
     if (length(top) != 1L || is.na(top) || !is.numeric(top) || top < 1) {
         stop("`top` must be one positive number.", call. = FALSE)
+    }
+
+    if (identical(organism, "mouse")) {
+        inferred <- .infer_interpret_input(x)
+        if (input == "auto") input <- inferred
+        if (!identical(input, inferred)) {
+            stop("Declared `input` is incompatible with the supplied mouse query.", call. = FALSE)
+        }
+        llm_args <- .extract_llm_args(extra_args, explain)
+        out <- .interpret_mouse_disease(
+            x, input, target, ontology, id_type, orthology, explain, top,
+            args = llm_args$extra_args
+        )
+        if (identical(explain, "template")) return(explainDisease(out, method = "template"))
+        if (identical(explain, "llm")) {
+            return(do.call(explainDisease, c(list(x = out, method = "llm"), llm_args$llm_args)))
+        }
+        return(out)
     }
 
     request <- .validate_interpret_request(

@@ -1,3 +1,22 @@
+# DOSE 4.7.5
+
++ `interpretDisease()` accepts mouse Entrez gene vectors and projects them onto
+  human HDO annotation through a supplied `HOM_MouseHumanSequence.rpt`
+  (2026-11-15, Sun)
+  - requires an explicit mouse `universe`, since a mouse experiment has no
+    meaningful default background for human disease ORA
+  - keeps only mapping classes that are one-to-one **and** globally reciprocal
+    unique across the complete report; class-local one-to-one is not enough,
+    because human Entrez IDs recur across classes
+  - reports the full mapping audit, per-scope counts, and an `analysis_status`
+    even when nothing is returned, so unmapped and ambiguous genes stay visible
+    instead of being silently dropped
+  - keeps the mouse and human Entrez IDs and homology class of every retained
+    gene as evidence, and fingerprints the homology file and the HDO scoring
+    tables actually used
+  - mouse ranked genes, gene-set lists, phenotype input, broad mapping and
+    mouse-source model targets remain unavailable
+
 # DOSE 4.7.4
 
 + `gseDO()`, `gseNCG()` and `gseDisease()` now forward the new `reportNA`

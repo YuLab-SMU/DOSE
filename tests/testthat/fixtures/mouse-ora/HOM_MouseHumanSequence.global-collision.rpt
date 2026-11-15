@@ -1,0 +1,5 @@
+Symbol	NCBI Taxon ID	EntrezGene ID	DB Class Key	Common Organism Name	Mouse MGI ID	HGNC ID	OMIM Gene ID	Genetic Location	Genome Coordinates (mouse: GRCm39 human: GRCh38)	Nucleotide RefSeq IDs	Protein RefSeq IDs	SWISS_PROT IDs
+SameSymbol	10090	10	101	mouse, laboratory								
+SAMESYMBOL	9606	1	101	human								
+SameSymbol	10090	11	102	mouse, laboratory								
+SAMESYMBOL	9606	1	102	human								

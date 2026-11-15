@@ -1,0 +1,59 @@
+Symbol	NCBI Taxon ID	EntrezGene ID	DB Class Key	Common Organism Name	Mouse MGI ID	HGNC ID	OMIM Gene ID	Genetic Location	Genome Coordinates (mouse: GRCm39 human: GRCh38)	Nucleotide RefSeq IDs	Protein RefSeq IDs	SWISS_PROT IDs
+SameSymbol	10090	1001	900001	mouse, laboratory								
+SAMESYMBOL	9606	1	900001	human								
+SameSymbol	10090	1002	900002	mouse, laboratory								
+SAMESYMBOL	9606	2	900002	human								
+SameSymbol	10090	1003	900003	mouse, laboratory								
+SAMESYMBOL	9606	3	900003	human								
+SameSymbol	10090	1004	900004	mouse, laboratory								
+SAMESYMBOL	9606	4	900004	human								
+SameSymbol	10090	1005	900005	mouse, laboratory								
+SAMESYMBOL	9606	5	900005	human								
+SameSymbol	10090	1006	900006	mouse, laboratory								
+SAMESYMBOL	9606	6	900006	human								
+SameSymbol	10090	1007	900007	mouse, laboratory								
+SAMESYMBOL	9606	7	900007	human								
+SameSymbol	10090	1008	900008	mouse, laboratory								
+SAMESYMBOL	9606	8	900008	human								
+SameSymbol	10090	1009	900009	mouse, laboratory								
+SAMESYMBOL	9606	9	900009	human								
+SameSymbol	10090	1010	900010	mouse, laboratory								
+SAMESYMBOL	9606	10	900010	human								
+SameSymbol	10090	1011	900011	mouse, laboratory								
+SAMESYMBOL	9606	11	900011	human								
+SameSymbol	10090	1012	900012	mouse, laboratory								
+SAMESYMBOL	9606	12	900012	human								
+SameSymbol	10090	1013	900013	mouse, laboratory								
+SAMESYMBOL	9606	13	900013	human								
+SameSymbol	10090	1014	900014	mouse, laboratory								
+SAMESYMBOL	9606	14	900014	human								
+SameSymbol	10090	1015	900015	mouse, laboratory								
+SAMESYMBOL	9606	15	900015	human								
+SameSymbol	10090	1016	900016	mouse, laboratory								
+SAMESYMBOL	9606	16	900016	human								
+SameSymbol	10090	1017	900017	mouse, laboratory								
+SAMESYMBOL	9606	17	900017	human								
+SameSymbol	10090	1018	900018	mouse, laboratory								
+SAMESYMBOL	9606	18	900018	human								
+SameSymbol	10090	1019	900019	mouse, laboratory								
+SAMESYMBOL	9606	19	900019	human								
+SameSymbol	10090	1020	900020	mouse, laboratory								
+SAMESYMBOL	9606	20	900020	human								
+SameSymbol	10090	1021	900021	mouse, laboratory								
+SAMESYMBOL	9606	21	900021	human								
+DuplicateIsoformSymbol	10090	1001	900001	mouse, laboratory								
+DUPLICATE	9606	1	900001	human								
+SameSymbol	10090	2001	900101	mouse, laboratory								
+SAMESYMBOL	9606	31	900101	human								
+SAMESYMBOL	9606	32	900101	human								
+SameSymbol	10090	3001	900102	mouse, laboratory								
+SAMESYMBOL	9606	41	900102	human								
+SameSymbol	10090	3002	900103	mouse, laboratory								
+SAMESYMBOL	9606	41	900103	human								
+SameSymbol	10090	4001	900104	mouse, laboratory								
+SAMESYMBOL	9606	51	900104	human								
+SameSymbol	10090	4001	900105	mouse, laboratory								
+SAMESYMBOL	9606	52	900105	human								
+SameSymbol	10090	5001	900106	mouse, laboratory								
+SAMESYMBOL	10116	5002	900107	human								
+SAMESYMBOL	9606	61	900107	human								

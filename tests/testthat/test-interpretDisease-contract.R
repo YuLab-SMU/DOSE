@@ -133,12 +133,12 @@ test_that("interpretDisease reserves gated paths and validates inputs early", {
 
     expect_error(
         interpretDisease(c("1", "2"), organism = "mouse"),
-        "Cross-species disease interpretation from mouse input is not yet enabled"
+        "explicit non-empty mouse Entrez `universe`"
     )
 
     expect_error(
         interpretDisease(c("1", "2"), organism = "mouse", ontology = "HDO"),
-        "incompatible.*explicit ortholog conversion"
+        "explicit non-empty mouse Entrez `universe`"
     )
 
     expect_error(

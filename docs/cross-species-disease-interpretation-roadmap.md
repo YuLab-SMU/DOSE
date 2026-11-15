@@ -2,6 +2,17 @@
 
 Related execution plan: see `docs/deeprare-inspired-dose-development-plan.md` for the evidence-first, traceable reasoning, and optional LLM-assisted interpretation layer inspired by DeepRare.
 
+## Implemented mouse-source slice (2026-11-13)
+
+The first mouse-source path is limited to human–mouse gene-vector ORA against
+human HDO annotations, with explicit mouse background, a supplied complete local
+homology report, and globally reciprocal one-to-one mapping. It retains mapping
+losses, effective denominators and input fingerprints even when no disease is
+returned. See [usage and exact scope](<mouse-human-ora.md>) and the
+[complete-source mapping audit](<mouse-human-ortholog-audit.md>). Mouse GSEA,
+mouse gene-set lists, broad mapping and mouse-source model targets remain gated;
+these roadmap features below are not current implementation promises.
+
 ## Positioning
 
 DOSE should evolve from a disease ontology enrichment and semantic similarity
