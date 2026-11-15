@@ -407,3 +407,11 @@ test_that("malformed taxon IDs cannot silently remove a competing class member",
                      "invalid Entrez IDs.*complete valid report")
     }, finally = unlink(path))
 })
+
+test_that("empty input is rejected as empty, not misread as phenotype input", {
+    annotation <- mouse_ora_gson()
+    local_mocked_bindings(get_anno_data = function(ontology) annotation, .package = "DOSE")
+    expect_error(interpretDisease(character()), "at least one gene or phenotype ID")
+    expect_error(mouse_ora_call(character(), "1001"), "at least one gene or phenotype ID")
+    expect_error(mouse_ora_call("1001", character()), "universe")
+})

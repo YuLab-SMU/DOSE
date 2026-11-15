@@ -1,5 +1,8 @@
 # DOSE 4.7.5
 
++ `interpretDisease(character())` now reports an empty query instead of being
+  silently classified as phenotype input, which gave a misleading "gated path"
+  error for gene and mouse workflows (2026-11-15, Sun)
 + `interpretDisease()` accepts mouse Entrez gene vectors and projects them onto
   human HDO annotation through a supplied `HOM_MouseHumanSequence.rpt`
   (2026-11-15, Sun)

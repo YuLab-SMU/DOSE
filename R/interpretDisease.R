@@ -352,6 +352,12 @@ methods::setMethod(
     }
 
     if (is.character(x)) {
+        if (!length(x)) {
+            stop(
+                "`interpretDisease()` requires at least one gene or phenotype ID.",
+                call. = FALSE
+            )
+        }
         phenotype_idx <- grepl("^(HP:|MP:)", x)
         if (all(phenotype_idx)) return("phenotype")
         if (any(phenotype_idx)) {
