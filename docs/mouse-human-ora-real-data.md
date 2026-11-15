@@ -66,9 +66,11 @@ density, not the muscle pathology.
 2. **Raw ORA ranking is dominated by term size.** Within its own size stratum the
    same term ranks 3rd of 6 — competitive, not exceptional. The 193rd place is a
    scale artifact of ranking a 40-gene term against thousand-gene terms.
-3. **The two alleles disagree.** DMD-null, the more severe model, does not reach
-   significance (p.adjust 0.286) and is indistinguishable from random sets (10.2%).
-   A single signature is therefore not a stable readout, even for the same disease.
+3. **The two genotype contrasts disagree.** DMD-null vs WT does not reach
+   significance (p.adjust 0.286) and its DMD p-value is reached by 10.2% of the
+   size-matched random sets. This single dataset does not establish why the
+   contrasts differ, nor justify ordering model severity; it only shows that this
+   ORA readout is not stable across the two genotypes in this study.
 4. **Better ranking needs size-aware scoring, not just a bigger gene list.**
    Matches the roadmap's warning that raw phenotype/annotation counts reward
    annotation density.
@@ -89,8 +91,8 @@ table above. File MD5 `df35e5af646854ed8ebb34e8340761e9`.
 
 - One series, one tissue, one disease. Two contrasts of the same gene are not
   independent evidence.
-- mdx and DMD-null differ in allele, severity and secondary pathology; the
-  disagreement is expected but not explained by these data.
+- mdx and DMD-null differ in allele and secondary pathology. This analysis does
+  not establish their relative severity or explain the disagreement.
 - Labels were fixed by model identity. No negative-control disease was scored, so
   specificity is untested.
 - The null controls set size and mapping/annotation coverage, not array-specific

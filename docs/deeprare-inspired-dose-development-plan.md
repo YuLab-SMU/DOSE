@@ -1,5 +1,7 @@
 # DeepRare-inspired DOSE development plan
 
+This is the evidence-first/software-execution plan, not the scientific strategy. The overall human–mouse research objective, baseline/innovation split, phenotype-first priorities and evaluation gates live in [the cross-species strategy](<cross-species-strategy.md>); the detailed data/API roadmap lives in [the cross-species roadmap](<cross-species-disease-interpretation-roadmap.md>). Current phase lists here should be interpreted as implementation sequencing, never as permission to claim scientific validation.
+
 ## Why this plan exists
 
 DeepRare is useful for DOSE less because it uses an LLM, and more because it treats structured medical knowledge as the main diagnostic substrate. The useful idea for DOSE is therefore not to build an AI doctor. The useful idea is to make disease, phenotype, gene, ortholog, and model evidence traceable, computable, and explainable.
@@ -9,6 +11,7 @@ The current cross-species roadmap defines the scientific direction: phenotype-aw
 - evidence-first result objects
 - traceable reasoning tables
 - high-level interpretation functions
+- semantic-similarity-based phenotype comparison grounded in ontology profiles and auditable cross-ontology mappings
 - optional LLM summarisation through `aisdk`
 - strict separation between computed evidence and generated prose
 
@@ -91,9 +94,11 @@ All paths return the canonical `doseInterpretResult` with:
 
 `interpretDisease()` should call lower-level functions. It should not duplicate enrichment or similarity logic.
 
-Until the cross-species target contract is implemented in Phase 4,
-`target = "both"` is reserved but unavailable. Early releases must fail with an
-actionable error instead of silently degrading to disease-only ranking.
+`target = "both"` is implemented for human-source input when the three
+cross-species contract files are supplied, and fails early without them
+([ADR 0003](<adr/0003-enable-both-target.md>)). It must keep `disease` and
+`mouse_model` rows on separate score types rather than collapsing them into one
+ranking. Mouse-source `target = "both"` remains unavailable.
 
 ### `evidence()`
 
@@ -175,8 +180,9 @@ Acceptance criteria:
 - no new required runtime dependency is introduced
 - invalid organism, ontology, input, and ID combinations return actionable
   errors before enrichment is called
-- `input = "phenotype"` and `target = "both"` return actionable "not yet
-  enabled" errors until their scientific and data contracts are active
+- `input = "phenotype"` returns an actionable "not yet enabled" error until its
+  scientific and data contracts are active; `target = "both"` is gated only by
+  the three supplied contract files, not by a "not yet enabled" error
 
 ### Phase 1: gene-based disease interpretation
 
@@ -200,8 +206,9 @@ Acceptance criteria:
 - results are consistent with direct `enrichDisease()` output
 - every returned `target_type` is a human disease or mouse model; ontology terms
   remain evidence features unless linked through a validated target profile
-- Phase 1 does not expose phenotype input as a public working path and rejects
-  `target = "both"` with an actionable error
+- Phase 1 does not expose phenotype input as a public working path; `target =
+  "both"` requires the three supplied cross-species contract files and errors
+  without them
 
 ### Phase 2: ranked genes and gene-set lists
 

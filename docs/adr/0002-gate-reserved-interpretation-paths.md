@@ -2,7 +2,9 @@
 
 ## Status
 
-Accepted
+Accepted; the `target = "both"` clause is superseded by
+[ADR 0003](<0003-enable-both-target.md>). Phenotype gating and the mouse-model
+target definition below remain in force.
 
 ## Context
 

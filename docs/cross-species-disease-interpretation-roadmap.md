@@ -1,5 +1,7 @@
 # Cross-species disease interpretation roadmap
 
+**Strategic direction:** see [cross-species strategy](<cross-species-strategy.md>) for the overall scientific question and priorities. This roadmap is the detailed data/API specification; its future-state sections are not claims of current implementation. The mouse-gene → human-HDO ORA is the baseline, while semantic-similarity-based HPO–MP phenotype profile comparison is the research direction. Existing within-ontology similarity is a foundation; validated cross-ontology profile comparison remains to be developed and evaluated.
+
 Related execution plan: see `docs/deeprare-inspired-dose-development-plan.md` for the evidence-first, traceable reasoning, and optional LLM-assisted interpretation layer inspired by DeepRare.
 
 ## Implemented mouse-source slice (2026-11-13)
@@ -78,7 +80,7 @@ single score does not explain why two diseases are related.
 DOSE should answer:
 
 - Are two diseases similar because of ontology structure, shared genes, shared
-  HPO phenotypes, shared mouse models, or shared MP phenotypes?
+  HPO phenotype semantics, shared mouse models, or shared MP phenotype semantics?
 - Which specific genes and phenotypes explain the similarity?
 - Does a shared mouse model provide a mechanistic bridge between the diseases?
 
@@ -941,10 +943,11 @@ User-facing behavior:
   reserved in the canonical signature but is not a working public path; calling
   it must return an actionable "not yet enabled" error rather than a preview or
   silent fallback
-- before the Phase 4 cross-species target contract is implemented,
-  `target = "both"` remains reserved in the canonical signature but must fail
-  with an actionable "not yet enabled" error rather than silently degrading to
-  `target = "disease"`
+- `target = "both"` is enabled for human-source input when the three contract
+  files are supplied, per [ADR 0003](<adr/0003-enable-both-target.md>). Calls
+  without them fail before analysis; the path must not silently degrade to
+  `target = "disease"`, and the two target types must keep separate rows, score
+  types, and evidence.
 - `ontology = "auto"` chooses the valid knowledge sources for the requested
   organism, input, and target. An explicit ontology is accepted only when it
   is compatible with that combination.
@@ -976,10 +979,12 @@ disease-profile or model-profile relation. `NCG` is not a valid
 cancer-type gene sets to canonical disease targets; users continue to call
 `enrichNCG()` or `gseNCG()` for the existing gene-set interpretation.
 
-Before those phenotype and cross-species gates pass, the compatibility matrix
-above describes the intended steady-state contract, not an early-release
-promise. Early implementations must fail explicitly for reserved-but-unavailable
-phenotype inputs and for `target = "both"`.
+Before those phenotype gates pass, the compatibility matrix above describes the
+intended steady-state contract, not an early-release promise. Early
+implementations must fail explicitly for the reserved phenotype input. The
+`target = "both"` row is the one exception already implemented: it requires the
+three supplied contract files and is governed by
+[ADR 0003](<adr/0003-enable-both-target.md>).
 
 An invalid combination, such as mouse genes with direct HDO enrichment or HPO
 terms declared as mouse input, must fail before analysis. Ortholog conversion
@@ -1100,6 +1105,24 @@ show how users pass marker or DEG lists from those tools.
 
 ## Implementation plan
 
+**Numbering: the governing stage scheme is in
+[cross-species-strategy](<cross-species-strategy.md>) (Stage 0–5). The "Phase"
+headings below are workstreams, not a second roadmap.** They may run in parallel
+and their order does not override the strategy's gates.
+
+| Workstream here | Serves strategy stage | Note |
+|---|---|---|
+| Phase 0: design and data audit | Stage 1 | required before any phenotype scoring |
+| Phase 1: core data layer | Stage 1–2 | data products and loaders |
+| Phase 2: first user-facing cross-species functions | Stage 3–4 | **deferred behind Stage 1–2 phenotype work**; gene-only ranking is not the near-term deliverable |
+| Phase 3: phenotype-aware scoring | Stage 2–3 | main research line |
+| Phase 4: thin real-data adapter | Stage 4 | plain vectors/lists only |
+| Phase 5: evidence expansion | Stage 5 | after the core chain is validated |
+
+Deferring Phase 2 is deliberate (see
+[ADR 0004](<adr/0004-baseline-vs-phenotype-strategy.md>)): shipping a gene-only
+model-ranking API first would invite reading it as the scientific result.
+
 ### Phase 0: design and data audit
 
 Deliverables:
@@ -1199,17 +1222,24 @@ Acceptance criteria:
 
 ### Phase 3: phenotype-aware scoring
 
+Ordering note: Phase 3 needs a model-level function to attach phenotype scores
+to. It may build that function incrementally inside this workstream; what is
+deferred (Phase 2) is *releasing* gene-only model ranking as the headline API
+before the phenotype line has been evaluated, not the existence of the code.
+
 Deliverables:
 
 - disease HPO profile support
 - model MP profile support
-- phenotype profile similarity score
+- HPO/MPO within-ontology semantic profile comparison using ontology structure and information content
+- cross-ontology MP-HPO anchored semantic profile comparison, with explicit mapping predicates and pair-level explanations
 - phenotype coverage report
 
 Method contract:
 
-- use a versioned SSSOM-compatible MP-HPO mapping selected in Phase 0
-- freeze accepted predicates, predicate weights, frequency handling,
+- reuse and validate DOSE's existing within-ontology HPO/MPO semantic similarity and information-content infrastructure
+- use a versioned SSSOM-compatible MP-HPO mapping selected in Phase 0 as a cross-ontology anchor; do not treat its edges as semantic scores or as universal equivalence
+- freeze accepted predicates, predicate weights, profile-to-profile aggregation, frequency handling,
   information-content calculation, and missing-value behavior before evaluation
 - treat explicitly negated phenotypes as conflict or absence evidence, but treat
   unannotated phenotypes as unknown
@@ -1396,8 +1426,16 @@ layer that connects disease ontology analysis to mouse model biology.
 
 ### Publication scope
 
-The first paper is centered on traceable human-disease to mouse-model lookup and
-leakage-audited gene/ortholog-based prioritization. Phenotype-aware ranking is a
-primary method only if its mapping and provenance gates pass; otherwise it is an
-explicitly limited secondary analysis. GenCC, Open Targets, IMPC, and LLM
-explanation are extensions and are not required for the first scientific claim.
+The research target is an evidence-grounded, phenotype-aware comparison of
+human diseases and genotype-/allele-defined mouse models: what disease aspects a
+model reproduces, what it conflicts with, and what remains unknown. Simple
+mouse-gene to human-HDO ORA is the required gene/ortholog baseline, not the
+intended contribution or a method to optimize for one showcase dataset.
+
+Whether phenotype evidence becomes a primary ranking method depends on the
+prespecified MP-HPO predicate, disease-ID, coverage, provenance, leakage-control,
+and held-out evaluation gates in [the overall strategy](<cross-species-strategy.md>).
+If these gates fail, the claim must narrow to evidence lookup and descriptive
+phenotype comparison; do not substitute baseline gene scoring as if it fulfilled
+the phenotype objective. GenCC, Open Targets, IMPC, and LLM explanation remain
+extensions, not prerequisites for the core research question.
