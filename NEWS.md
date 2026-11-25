@@ -1,3 +1,7 @@
+# DOSE 4.6.5
+
++ Bioconductor RELEASE_3_24 (2026-11-25, Wed)
+
 # DOSE 4.7.5
 
 + `interpretDisease(character())` now reports an empty query instead of being
