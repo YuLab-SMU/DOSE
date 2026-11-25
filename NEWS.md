@@ -1,4 +1,4 @@
-# DOSE 4.6.5
+# DOSE 4.8.0
 
 + Bioconductor RELEASE_3_24 (2026-11-25, Wed)
 
