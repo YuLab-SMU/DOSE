@@ -42,6 +42,26 @@ git clone --filter=blob:none git@github.com:YuLab-SMU/DOSE.git # partial
   history, see above). Check first that the file is not needed by
   `R CMD build/check`: Bioconductor builders handle LFS content poorly.
 
+## Weekly data refresh: an upstream outage warns, it does not fail the run
+
+`.github/workflows/update-data.yml` (Sunday 00:00 UTC; `workflow_dispatch` also
+allowed) regenerates HPO/HDO/MPO/NCG and deploys them to `gh-pages`. Each source
+step is `continue-on-error`; the last step decides the outcome:
+
+- source failed **and** its previously published file is still on `gh-pages` →
+  `::warning::` plus a job-summary line, exit 0. The site keeps the previous
+  file, and an upstream outage is not something this repository can fix.
+- source failed and there is **no** published file to fall back on → `::error::`
+  and exit 1, because that would drop the dataset from the site.
+
+So a green run does not by itself mean every dataset moved: read the warning
+annotation or the run summary. Live example: since 2026-10-27
+`www.network-cancer-genes.org` serves only a "Site down for maintenance"
+placeholder (homepage `Last-Modified: 2026-10-27`) and `download.php` returns
+404. `Rscript data-raw/create-NCG.R` reproduces it and stops in ~2s with that
+message; HPO/HDO/MPO are unaffected. There is no second official endpoint for
+NCG — do not invent a replacement URL or vendor a stale copy into the repo.
+
 ## Remotes
 
 - `origin` = GitHub `YuLab-SMU/DOSE`

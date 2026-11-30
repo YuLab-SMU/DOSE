@@ -145,18 +145,51 @@ jobs:
           fi
 
       # Runs after the deployment so that a stale upstream still ships the data
-      # that did refresh, while the red X points at the source that did not.
+      # that did refresh. A source that failed but still has its previously
+      # published file on gh-pages is reported as a warning, not as a failure:
+      # the site stays complete, and an upstream outage is not something this
+      # repository can fix. Since www.network-cancer-genes.org went down for
+      # maintenance (2026-10-27) every weekly run was red for NCG alone, which
+      # only trains people to ignore the run. A dataset with no published file
+      # to fall back on still fails the run, because that would drop it from
+      # the site.
       - name: Check for datasets that could not be refreshed
         if: always()
         run: |
-          failed=""
-          [ '${{ steps.gen_hpo.outcome }}' = 'failure' ] && failed="$failed HPO"
-          [ '${{ steps.gen_hdo.outcome }}' = 'failure' ] && failed="$failed HDO"
-          [ '${{ steps.gen_mpo.outcome }}' = 'failure' ] && failed="$failed MPO"
-          [ '${{ steps.gen_ncg.outcome }}' = 'failure' ] && failed="$failed NCG"
+          missed=""
+          missing=""
+          for spec in \
+            "HPO:${{ steps.gen_hpo.outcome }}:gh-pages/HPO.sqlite.gz" \
+            "HDO:${{ steps.gen_hdo.outcome }}:gh-pages/HDO.sqlite.gz" \
+            "MPO:${{ steps.gen_mpo.outcome }}:gh-pages/MPO.sqlite.gz" \
+            "NCG:${{ steps.gen_ncg.outcome }}:gh-pages/NCG.gson.gz"; do
+            name=${spec%%:*}
+            outcome=${spec#*:}
+            outcome=${outcome%%:*}
+            fallback=${spec##*:}
+            [ "$outcome" = failure ] || continue
+            if [ -s "$fallback" ]; then
+              missed="$missed $name"
+            else
+              missing="$missing $name"
+            fi
+          done
 
-          if [ -n "$failed" ]; then
-            echo "::error::Upstream source unreachable, dataset(s) not refreshed:$failed (previously published files were kept)"
+          if [ -n "$missing" ]; then
+            echo "::error::Upstream unreachable and no published dataset to fall back on:$missing"
             exit 1
           fi
+
+          if [ -n "$missed" ]; then
+            echo "::warning::Upstream unreachable, dataset(s) not refreshed this run:$missed (previously published files kept and redeployed)"
+            {
+              echo "### Datasets not refreshed this run"
+              echo ""
+              echo "Upstream was unreachable; the previously published file was kept and redeployed."
+              echo ""
+              echo "Skipped:$missed"
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
           echo "All datasets refreshed."
