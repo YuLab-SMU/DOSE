@@ -2,6 +2,12 @@
 
 + Bioconductor RELEASE_3_24 (2026-11-25, Wed)
 
+# DOSE 4.7.5.001
+
++ `semdata(processTCSS = TRUE)` assigns `res@tcssdata` instead of overwriting the `GOSemSimDATA` object and passes `cutoff = 3.5` for `"HDO"`, fixing `measure = "TCSS"` across `doSim()`, `geneSim()`, `clusterSim()` and `mclusterSim()` (2026-12-29, Tue)
++ `computeIC()` builds the full ontology term universe (`Ancestors`, `Offsprings` and annotated terms) and aggregates offspring counts via `rowsum()`, so unannotated internal ancestors and root terms (e.g. `DOID:4`, `HP:0000001`, `MP:0000001`) receive finite IC values instead of `NA` (2026-12-29, Tue)
++ `gene2DO()` accepts character/numeric vectors of length >= 1, `doSim()` handles partial-`NA` and empty term vectors cleanly, `simplot()` renders unnamed matrices and `NA` tiles without `"NA"` text labels, and `geneSim()`/`clusterSim()`/`mclusterSim()` precompute unique-term `doseSim()` matrices and cache ontology lookup tables in `.DOSEEnv` (2026-12-29, Tue)
+
 # DOSE 4.7.5
 
 + `interpretDisease(character())` now reports an empty query instead of being

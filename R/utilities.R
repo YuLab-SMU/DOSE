@@ -151,10 +151,10 @@ NULL
 }
 
 get_dose_env <- function() {
-    if (!exists(".DOSEEnv")) {
+    if (!exists(".DOSEEnv", envir = .GlobalEnv, inherits = FALSE)) {
         .initial()
     }
-    get(".DOSEEnv")
+    get(".DOSEEnv", envir = .GlobalEnv, inherits = FALSE)
 }
 
 .initial <- function() {
@@ -180,13 +180,43 @@ NULL
 computeIC <- function(ont="HDO"){
     DO2EG <- get_ont2gene(ont)
     Offsprings <- GOSemSim:::getOffsprings(ont)
-    
-    docount <- unlist(lapply(DO2EG, length))
-    doids <- names(docount) 
-    
-    cnt <- docount[doids] + sapply(doids, function(i) sum(docount[Offsprings[[i]]], na.rm=TRUE))
+    Ancestors <- GOSemSim:::getAncestors(ont)
+
+    docount <- lengths(DO2EG)
+    doids <- unique(c(
+        names(docount),
+        names(Ancestors),
+        unlist(Ancestors, use.names = FALSE),
+        names(Offsprings)
+    ))
+    doids <- doids[!is.na(doids) & nzchar(doids)]
+
+    cnt <- numeric(length(doids))
     names(cnt) <- doids
-    p <- cnt/sum(docount)
+    if (length(docount) > 0L) {
+        cnt[names(docount)] <- as.numeric(docount)
+    }
+
+    off_list <- Offsprings[doids]
+    off_len <- lengths(off_list)
+    if (sum(off_len) > 0L && length(docount) > 0L) {
+        off_terms <- unlist(off_list, use.names = FALSE)
+        off_counts <- docount[off_terms]
+        keep <- !is.na(off_counts) & off_counts > 0L
+        if (any(keep)) {
+            parent_idx <- rep.int(seq_along(doids), off_len)[keep]
+            agg <- rowsum(as.numeric(off_counts[keep]), parent_idx, reorder = FALSE)
+            cnt[as.integer(rownames(agg))] <- cnt[as.integer(rownames(agg))] + agg[, 1L]
+        }
+    }
+
+    total_cnt <- sum(docount)
+    if (total_cnt <= 0) {
+        na_ic <- rep(NA_real_, length(doids))
+        names(na_ic) <- doids
+        return(na_ic)
+    }
+    p <- cnt / total_cnt
 
     ## IC of DO terms was quantified as the negative log likelihood.
     IC <- -log(p)
@@ -215,35 +245,48 @@ gene2DO <- function(gene, organism = NULL, ont = "HDO") {
 
     EG2DO <- get_gene2ont(ont)
 
-    DO <- EG2DO[[gene]]
-    DO <- unlist(DO)
+    DO <- if (length(gene) == 1L) {
+        EG2DO[[gene]]
+    } else {
+        unlist(EG2DO[gene], use.names = FALSE)
+    }
+    DO <- unlist(DO, use.names = FALSE)
     if (is.null(DO)) {
         return(NA)
     }
-    if (sum(!is.na(DO)) == 0) {
-        return(NA)
-    }
     DO <- DO[!is.na(DO)]
-    if (length(DO) == 0) {
+    if (length(DO) == 0L) {
         return(NA)
     }
     return(DO)
+}
+
+genes2DO <- function(genes, ont = "HDO") {
+    EG2DO <- get_gene2ont(ont)
+    g_chr <- as.character(genes)
+    res <- unname(EG2DO[g_chr])
+    lapply(res, function(x) {
+        if (is.null(x)) return(character(0))
+        x <- as.character(x[!is.na(x)])
+        if (length(x) == 0L) character(0) else x
+    })
 }
 
 process_tcss <- getFromNamespace("process_tcss", "GOSemSim")
 
 #' @importClassesFrom GOSemSim GOSemSimDATA
 semdata <- function(processTCSS = FALSE, ont = "HDO") {
-    IC <- new("GOSemSimDATA",
-                ont = ont,
-                IC = computeIC(ont = ont))
+    res <- new("GOSemSimDATA",
+               ont = ont,
+               IC = computeIC(ont = ont))
 
     if (processTCSS) {
-        IC <- IC@IC
-        IC@tcssdata <- process_tcss(ont = ont, IC = IC, cutoff = NULL)
+        ## GOSemSim:::process_tcss switches default cutoff on "DO"/"HPO"/"MPO"
+        ## (3.5) and returns NULL for "HDO", so pass 3.5 explicitly.
+        res@tcssdata <- process_tcss(ont = ont, IC = res@IC, cutoff = 3.5)
     }
 
-    IC
+    res
 }
 
 #' @importFrom memoise memoise
@@ -251,25 +294,39 @@ semdata2 <- memoise(semdata)
 
 
 get_ont2gene <- function(ontology, output = "list") {
-    gene2ont <- get_gene2ont(ontology, output = "data.frame")
-    if (output == "data.frame") {
-        return(gene2ont[, 2:1])
+    .DOSEEnv <- get_dose_env()
+    key <- sprintf(".ont2gene_%s_%s", ontology, output)
+    if (exists(key, envir = .DOSEEnv, inherits = FALSE)) {
+        return(get(key, envir = .DOSEEnv, inherits = FALSE))
     }
-
-    split(as.character(gene2ont[,1]), as.character(gene2ont[,2]))
+    gene2ont <- get_gene2ont(ontology, output = "data.frame")
+    res <- if (output == "data.frame") {
+        gene2ont[, 2:1]
+    } else {
+        split(as.character(gene2ont[, 1]), as.character(gene2ont[, 2]))
+    }
+    assign(key, res, envir = .DOSEEnv)
+    res
 }
 
 get_gene2ont <- function(ontology, output = "list") {
+    .DOSEEnv <- get_dose_env()
+    key <- sprintf(".gene2ont_%s_%s", ontology, output)
+    if (exists(key, envir = .DOSEEnv, inherits = FALSE)) {
+        return(get(key, envir = .DOSEEnv, inherits = FALSE))
+    }
     ont2gene <- GOSemSim:::get_onto_data(ontology, table = "ont2gene", output = 'data.frame')
     anc <- GOSemSim:::getAncestors(ontology)
-    idx <- ont2gene[,1] %in% names(anc)
-    ont2gene <- unique(ont2gene[idx, ])
+    idx <- ont2gene[, 1] %in% names(anc)
+    ont2gene <- unique(ont2gene[idx, , drop = FALSE])
 
-    if (output == "data.frame") {
-        return(ont2gene[, 2:1])
+    res <- if (output == "data.frame") {
+        ont2gene[, 2:1]
+    } else {
+        split(as.character(ont2gene[, 1]), as.character(ont2gene[, 2]))
     }
-
-    split(as.character(ont2gene[,1]), as.character(ont2gene[,2]))
+    assign(key, res, envir = .DOSEEnv)
+    res
 }
 
 get_gene2allont <- function(ontology, output = "list") {
