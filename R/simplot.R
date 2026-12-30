@@ -28,20 +28,28 @@
 ##' @export
 ##' @author Yu Guangchuang
 simplot <- function(sim, xlab="", ylab="", color.low="white", color.high="red", labs=TRUE, digits=2, labs.size=3, font.size=14){
-    sim.df <- as.data.frame(sim)
-    ## if(readable == TRUE) {
-    ##     rownames(sim.df) <- TERM2NAME(rownames(sim.df))
-    ##     colnames(sim.df) <- TERM2NAME(colnames(sim.df))
-    ## }
-    rn <- row.names(sim.df)
+    sim.mat <- as.matrix(sim)
+    if (is.null(rownames(sim.mat))) {
+        rownames(sim.mat) <- as.character(seq_len(nrow(sim.mat)))
+    }
+    if (is.null(colnames(sim.mat))) {
+        colnames(sim.mat) <- as.character(seq_len(ncol(sim.mat)))
+    }
+    rn <- rownames(sim.mat)
+    cn <- colnames(sim.mat)
 
-    sim.df <- cbind(ID=rownames(sim.df), sim.df)
-    sim.df <- melt(sim.df)
+    sim.df <- as.data.frame(sim.mat, check.names = FALSE, stringsAsFactors = FALSE)
+    sim.df <- cbind(ID = rn, sim.df, stringsAsFactors = FALSE)
+    sim.df <- melt(sim.df, id.vars = "ID")
 
-    sim.df[,1] <- factor(sim.df[,1], levels=rev(rn))
+    sim.df$ID <- factor(sim.df$ID, levels = rev(unique(rn)))
+    sim.df$variable <- factor(sim.df$variable, levels = unique(cn))
     if (labs == TRUE) {
-        ## lbs <- c(apply(round(sim, digits), 2, as.character))
-        sim.df$label <- as.character(round(sim.df$value, digits))
+        sim.df$label <- ifelse(
+            is.na(sim.df$value),
+            "",
+            as.character(round(sim.df$value, digits))
+        )
     }
     variable <- ID <- value <- label <- NULL ## to satisfy codetools
     if (labs == TRUE)
@@ -50,12 +58,12 @@ simplot <- function(sim, xlab="", ylab="", color.low="white", color.high="red", 
         p <- ggplot(sim.df, aes(variable, ID, fill=value))
 
      p <- p + geom_tile(color="black")+
-            scale_fill_gradient(low=color.low, high=color.high) +
+            scale_fill_gradient(low=color.low, high=color.high, na.value="grey92") +
                 scale_x_discrete(expand=c(0,0)) +
                     scale_y_discrete(expand=c(0,0))+
                         theme(axis.ticks=element_blank())
     if (labs == TRUE)
-        p <- p+geom_text(size=labs.size)
+        p <- p+geom_text(size=labs.size, na.rm=TRUE)
     p <- p+theme_dose(font.size)
     p <- p + theme(axis.text.x=element_text(hjust=0, angle=-90)) +
         theme(axis.text.y=element_text(hjust=0))

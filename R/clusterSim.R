@@ -32,12 +32,18 @@ clusterSim <- function(cluster1,
     .validate_entrez_ids(cluster1, "cluster1")
     .validate_entrez_ids(cluster2, "cluster2")
 
-    do1 <- sapply(cluster1, gene2DO, organism = organism, ont = ont)
-    do2 <- sapply(cluster2, gene2DO, organism = organism, ont = ont)
-
-    do1 <- unlist(do1)
-    do2 <- unlist(do2)
+    do1 <- gene2DO(cluster1, organism = organism, ont = ont)
+    do2 <- gene2DO(cluster2, organism = organism, ont = ont)
+    do1 <- do1[!is.na(do1)]
+    do2 <- do2[!is.na(do2)]
+    if (length(do1) == 0L || length(do2) == 0L) {
+        return(NA_real_)
+    }
 
     res <- doseSim(DOID1 = do1, DOID2 = do2, measure = measure, ont = ont)
+    if (!is.matrix(res)) {
+        res <- matrix(res, nrow = length(do1), ncol = length(do2),
+                      dimnames = list(do1, do2))
+    }
     combineScores(res, combine)
 }

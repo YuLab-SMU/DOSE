@@ -25,48 +25,57 @@ geneSim <- function(geneID1,
 
     info <- .resolve_ontology_organism(ont, organism)
     ont <- info$ontology
-    organism <- info$organism
     .validate_entrez_ids(geneID1, "geneID1")
     if (!is.null(geneID2)) .validate_entrez_ids(geneID2, "geneID2")
 
-    DOID1 <- lapply(geneID1, gene2DO, organism = organism, ont = ont)
+    g1_chr <- as.character(geneID1)
+    symmetric <- is.null(geneID2) ||
+        (length(g1_chr) == length(geneID2) &&
+         identical(g1_chr, as.character(geneID2)))
+
+    DOID1 <- genes2DO(g1_chr, ont = ont)
     if (is.null(geneID2)) {
         geneID2 <- geneID1
-        DOID2 <- DOID1
-    } else {
-        DOID2 <- lapply(geneID2, gene2DO, organism = organism, ont = ont)
     }
+    g2_chr <- as.character(geneID2)
+    DOID2 <- if (symmetric) DOID1 else genes2DO(g2_chr, ont = ont)
 
     m <- length(geneID1)
     n <- length(geneID2)
-    scores <- matrix(NA, nrow=m, ncol=n)
+    scores <- matrix(NA_real_, nrow = m, ncol = n)
     rownames(scores) <- geneID1
     colnames(scores) <- geneID2
 
-    for (i in 1:m) {
-        if (length(geneID1) == length(geneID2) && all(geneID1 == geneID2)) {
-           nn <- i
-           flag <- TRUE
-        } else {
-            flag <- FALSE
-            nn <- n
-        }
+    valid1 <- which(lengths(DOID1) > 0L)
+    valid2 <- if (symmetric) valid1 else which(lengths(DOID2) > 0L)
 
-        for (j in 1:nn) {
-            if(any(!is.na(DOID1[[i]])) &&  any(!is.na(DOID2[[j]]))) {
-                s <- doseSim(DOID1[[i]],
-                           DOID2[[j]],
-                           measure = measure,
-                           ont = ont
-                           )
-                scores[i,j] = combineScores(s, combine)
-                if (flag == TRUE && j != i) {
-                    scores[j, i] <- scores[i,j]
+    if (length(valid1) > 0L && length(valid2) > 0L) {
+        u1 <- unique(unlist(DOID1[valid1], use.names = FALSE))
+        u2 <- if (symmetric) u1 else unique(unlist(DOID2[valid2], use.names = FALSE))
+        tmat <- doseSim(u1, u2, measure = measure, ont = ont)
+        if (!is.matrix(tmat)) {
+            tmat <- matrix(tmat, nrow = length(u1), ncol = length(u2),
+                           dimnames = list(u1, u2))
+        }
+        idx1 <- lapply(DOID1, match, table = u1)
+        idx2 <- if (symmetric) idx1 else lapply(DOID2, match, table = u2)
+
+        for (ii in seq_along(valid1)) {
+            i <- valid1[ii]
+            r_idx <- idx1[[i]]
+            j_pool <- if (symmetric) valid1[seq_len(ii)] else valid2
+            for (j in j_pool) {
+                val <- combineScores(tmat[r_idx, idx2[[j]], drop = FALSE], combine)
+                scores[i, j] <- val
+                if (symmetric && j != i) {
+                    scores[j, i] <- val
                 }
             }
         }
     }
-    if (nrow(scores) == 1 & ncol(scores) == 1)
-        scores = as.numeric(scores)
+
+    if (nrow(scores) == 1L && ncol(scores) == 1L) {
+        scores <- as.numeric(scores)
+    }
     return(scores)
 }

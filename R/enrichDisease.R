@@ -69,12 +69,16 @@ get_dose_data <- function(ontology = "HPO") {
         return(res)
     }
 
-    TERM2ALLEG <- get_ont2allgene(ontology) 
-    
-    # Convert list to data.frame for gsid2gene
-    gsid2gene <- stack(TERM2ALLEG)
-    colnames(gsid2gene) <- c("gene", "gsid")
-    gsid2gene <- gsid2gene[, c("gsid", "gene")]
+    raw_ont2gene <- get_ont2allgene(ontology, output = "data.frame")
+    if (is.data.frame(raw_ont2gene)) {
+        gsid2gene <- unique(raw_ont2gene)
+    } else {
+        gsid2gene <- stack(raw_ont2gene)
+        gsid2gene <- unique(gsid2gene[, c("ind", "values"), drop = FALSE])
+    }
+    colnames(gsid2gene) <- c("gsid", "gene")
+    gsid2gene$gsid <- as.character(gsid2gene$gsid)
+    gsid2gene$gene <- as.character(gsid2gene$gene)
 
     termmap <- GOSemSim:::get_onto_data(
         ontology, 
